@@ -9,7 +9,45 @@ function success(data) {
 function failure(code, message) {
   return { ok: false, error: { code, message } };
 }
+function normalizeProgressDate(date) {
+  if (typeof date !== "string") return null;
 
+  // Format: YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const [year, month, day] = date.split("-").map(Number);
+
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() !== month - 1 ||
+      parsed.getUTCDate() !== day
+    ) {
+      return null;
+    }
+
+    return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+
+  // Format: DD/MM/YYYY
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(date)) {
+    const [day, month, year] = date.split("/").map(Number);
+
+    const parsed = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() !== month - 1 ||
+      parsed.getUTCDate() !== day
+    ) {
+      return null;
+    }
+
+    return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+
+  return null;
+}
 function hasOnlyKeys(args, allowed) {
   return Object.keys(args).every(key => allowed.includes(key));
 }
@@ -141,8 +179,8 @@ export async function getProgress(callerId, role, args) {
     if (
       args[key] !== undefined &&
       (typeof args[key] !== "string" ||
-       !/^\d{4}-\d{2}-\d{2}$/.test(args[key]) ||
-       Number.isNaN(Date.parse(args[key])))
+        !/^\d{4}-\d{2}-\d{2}$/.test(args[key]) ||
+        Number.isNaN(Date.parse(args[key])))
     ) {
       return failure("invalid_request", `${key} must be a valid YYYY-MM-DD date.`);
     }
